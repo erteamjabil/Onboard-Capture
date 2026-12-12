@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Onboard Capture — Standalone Web App</title>
+  <style>
+    :root {
+      --nav-bg: #18004D;
+      --nav-btn: #3C2669;
+      --white: #FFFFFF;
+      --neutral: #F6F5F8;
+      --border: #EAE6F2;
+      --lavender: #BDA0FE;
+      --lavender-pastel: #F5F0FF;
+      --lavender-ink: #685690;
+      --yellow: #F4C042;
+      --yellow-pastel: #FEF6E1;
+      --yellow-ink: #8B6207;
+      --cyan: #38ACFF;
+      --cyan-pastel: #EBF7FF;
+      --cyan-ink: #136BAE;
+      --pink: #FA77B7;
+      --pink-pastel: #FFF6FB;
+      --pink-ink: #A6356D;
+      --ink: #14111D;
+      --muted: #505052;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--white);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+    header {
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(255,255,255,0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+    .header-inner {
+      max-width: 1120px; margin: 0 auto; padding: 10px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand-title { font-size: 18px; font-weight: 800; line-height: 1.15; margin: 0; }
+    .brand-sub { font-size: 11px; font-weight: 600; color: var(--lavender-ink); margin: 2px 0 0; }
+    main { max-width: 1120px; margin: 0 auto; padding: 20px 16px 104px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    .grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+    @media (min-width: 900px) { .grid-2 { grid-template-columns: 7fr 5fr; } }
+    .card {
+      border-radius: 24px; padding: 20px;
+      border: 1px solid var(--border); background: var(--neutral);
+    }
+    .card-white { background: var(--white); }
+    .card-lavender { background: var(--lavender-pastel); border-color: #E8DBFF; }
+    .card-cyan { background: var(--cyan-pastel); border-color: #D6EEFF; }
+    .card-yellow { background: var(--yellow-pastel); border-color: #F8E5B3; }
+    .card-pink { background: var(--pink-pastel); border-color: #FADCEB; }
+    .hero-lavender {
+      background: linear-gradient(155deg, #C9B1FE 0%, #BDA0FE 52%, #BAA1FF 100%);
+      border: none; cursor: pointer; text-align: left;
+    }
+    .hero-yellow {
+      background: linear-gradient(155deg, #F6D177 0%, #F4C042 52%, #F4BB3F 100%);
+      border: none; cursor: pointer; text-align: left;
+    }
+    .btn {
+      min-height: 42px; padding: 10px 18px; border-radius: 999px; border: 1px solid transparent;
+      font-weight: 700; font-size: 13px; cursor: pointer; display: inline-flex;
+      align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-dark { background: var(--nav-bg); color: var(--white); }
+    .btn-lavender { background: var(--lavender); color: var(--nav-bg); }
+    .btn-white { background: var(--white); color: var(--ink); border-color: var(--border); }
+    .btn-pill-sm { min-height: 34px; padding: 6px 14px; font-size: 12px; }
+    input, select {
+      width: 100%; min-height: 42px; border-radius: 16px; border: 1px solid var(--border);
+      padding: 8px 14px; font-size: 14px; background: var(--white); color: var(--ink);
+    }
+    input:disabled, select:disabled { background: #EFEFF4; color: var(--muted); cursor: not-allowed; }
+    .progress-track { height: 10px; border-radius: 999px; background: var(--white); overflow: hidden; border: 1px solid var(--border); }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, #C8A3FB 0%, #F4B9C4 52%, #FFDA9A 100%); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+    .bottom-nav {
+      position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+      z-index: 40; width: calc(100% - 24px); max-width: 430px;
+      background: var(--nav-bg); border-radius: 999px; padding: 8px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      box-shadow: 0 12px 30px rgba(24,0,77,0.28);
+    }
+    .nav-btn {
+      min-height: 44px; border-radius: 999px; border: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      font-weight: 700; font-size: 12px; padding: 0 14px;
+    }
+    .nav-btn.inactive { background: var(--nav-btn); color: var(--white); flex: 1; }
+    .nav-btn.active { background: var(--white); color: var(--ink); flex: 1.4; }
+    .emp-card {
+      border-radius: 22px; padding: 14px; border: 1px solid var(--border); background: var(--white);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; text-align: left;
+    }
+    .emp-badge {
+      width: 50px; height: 50px; border-radius: 14px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; font-weight: 800; flex-shrink: 0;
+    }
+    .thumb { width: 52px; height: 52px; border-radius: 14px; object-fit: cover; flex-shrink: 0; }
+    .camera-box {
+      position: relative; background: var(--nav-bg); border-radius: 24px; overflow: hidden;
+      aspect-ratio: 4/3; display: flex; align-items: center; justify-content: center;
+    }
+    .camera-box video, .camera-box img { width: 100%; height: 100%; object-fit: cover; }
+    .guide-ring {
+      position: absolute; width: 200px; height: 240px; border-radius: 40px;
+      border: 2px dashed rgba(255,255,255,0.55); pointer-events: none;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 8px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: var(--neutral); color: var(--muted); font-size: 11px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header id="app-header">
+    <div class="header-inner">
+      <div>
+        <h1 class="brand-title">Onboard Capture</h1>
+        <p class="brand-sub">Dev by Shan Ng</p>
+      </div>
+      <button class="btn btn-dark" onclick="openCapture()">Capture</button>
+    </div>
+  </header>
+
+  <main id="app-main"></main>
+  <nav id="bottom-nav" class="bottom-nav"></nav>
+
+  <script>
+    const INITIAL_SETTINGS = {"defaultPlant":"JVN","driveFolderName":"Onboard Capture","driveOrganization":"direct","useLinkedDriveFolder":true,"linkedSheetUrl":"https://docs.google.com/spreadsheets/d/1IazyN-KjvNSm235COJ_0prJYQ72WM2EJvMIYaULrfd8/edit?gid=0#gid=0","linkedSheetLocked":true,"linkedSpreadsheetId":"","linkedSheetTitle":"","linkedSheetStatusColumn":"","linkedSheetStatusColIndex":-1,"linkedDriveFolderId":"","linkedDriveFolderName":"","jpegQuality":0.92,"isLocked":false,"adminPasscodeHash":""};
+    const INITIAL_EMPLOYEES = [{"CaptureOrder":1,"WDID":"0010028451","FullName":"NGUYEN VAN AN","PlantID":"JVN","PhotoStatus":"pending"},{"CaptureOrder":2,"WDID":"0010028452","FullName":"TRAN MINH KHANG","PlantID":"JVN","PhotoStatus":"pending"},{"CaptureOrder":3,"WDID":"0010028453","FullName":"LE HOANG NAM","PlantID":"JVN","PhotoStatus":"captured","capturedAt":"2027-01-11T09:18:00","fileName":"LE HOANG NAM_0010028453.jpg"},{"CaptureOrder":4,"WDID":"0020093081","FullName":"HARUKA SATO","PlantID":"JTV","PhotoStatus":"uploaded","capturedAt":"2027-01-10T14:22:00","uploadedAt":"2027-01-10T15:05:00","fileName":"HARUKA SATO_0020093081.jpg"},{"CaptureOrder":5,"WDID":"0010028454","FullName":"TRAN VAN BINH","PlantID":"JVN","PhotoStatus":"pending"},{"CaptureOrder":6,"WDID":"0020093142","FullName":"SORA TAKAHASHI","PlantID":"JTV","PhotoStatus":"pending"}];
+    const INITIAL_PHOTOS = {};
+
+    const STORAGE_KEY = 'onboard_capture_standalone_v1';
+    let state = loadState();
+    let stream = null;
+    let facingMode = 'user';
+    let previewDataUrl = null;
+    let searchQuery = '';
+    let plantFilter = state.settings.defaultPlant === 'JTV' ? 'JTV' : 'JVN';
+    let importPreview = null;
+    let importPlant = plantFilter === 'JTV' ? 'JTV' : 'JVN';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return {
+        section: 'browse',
+        settings: INITIAL_SETTINGS,
+        employees: INITIAL_EMPLOYEES,
+        photos: INITIAL_PHOTOS,
+        selectedWdid: INITIAL_EMPLOYEES[0]?.WDID || null
+      };
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    async function hashPin(pin) {
+      const t = (pin || '').trim();
+      if (window.crypto && crypto.subtle) {
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('onboard-capture::' + t));
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+      let h = 2166136261;
+      for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); }
+      return 'fnv_' + (h >>> 0).toString(16);
+    }
+
+    function formatFilename(name, wdid) {
+      return String(wdid || '').trim().replace(/[/\\:*?"<>|]/g, '') + '_' + String(name || '').trim().replace(/[/\\:*?"<>|]/g, '') + '.jpg';
+    }
+
+    function orderedEmployees() {
+      return [...state.employees].sort((a, b) => a.CaptureOrder - b.CaptureOrder);
+    }
+
+    function setSection(sec) {
+      if (state.section === 'capture' && sec !== 'capture') stopCamera();
+      state.section = sec;
+      previewDataUrl = null;
+      saveState();
+      render();
+    }
+
+    function openCapture(wdid) {
+      const list = orderedEmployees();
+      if (wdid) state.selectedWdid = wdid;
+      else if (!state.selectedWdid && list[0]) state.selectedWdid = list[0].WDID;
+      setSection('capture');
+    }
+
+    function stopCamera() {
+      if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+    }
+
+    async function startCamera() {
+      stopCamera();
+      const video = document.getElementById('cam-video');
+      if (!video || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode }, audio: false });
+        video.srcObject = stream;
+        await video.play();
+      } catch (e) {}
+    }
+
+    function snapPhoto(emp) {
+      const canvas = document.createElement('canvas');
+      const video = document.getElementById('cam-video');
+      if (video && video.videoWidth > 0) {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const ctx = canvas.getContext('2d');
+        if (facingMode === 'user') { ctx.translate(canvas.width, 0); ctx.scale(-1, 1); }
+        ctx.drawImage(video, 0, 0);
+        previewDataUrl = canvas.toDataURL('image/jpeg', state.settings.jpegQuality || 0.92);
+        stopCamera();
+        render();
+        return;
+      }
+      canvas.width = 720; canvas.height = 900;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = emp.PlantID === 'JVN' ? '#EBF7FF' : '#F5F0FF';
+      ctx.fillRect(0, 0, 720, 900);
+      ctx.fillStyle = '#18004D';
+      ctx.font = 'bold 34px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(emp.FullName, 360, 440);
+      ctx.font = 'bold 26px monospace';
+      ctx.fillText(emp.WDID + ' · ' + emp.PlantID, 360, 490);
+      previewDataUrl = canvas.toDataURL('image/jpeg', state.settings.jpegQuality || 0.92);
+      render();
+    }
+
+    function confirmPhoto(wdid) {
+      const list = orderedEmployees();
+      const idx = list.findIndex(e => e.WDID === wdid);
+      if (idx === -1 || !previewDataUrl) return;
+      const emp = list[idx];
+      const fileName = formatFilename(emp.FullName, emp.WDID);
+      state.photos[emp.WDID] = { wdid: emp.WDID, dataUrl: previewDataUrl, fileName, capturedAt: new Date().toISOString() };
+      emp.PhotoStatus = 'captured';
+      emp.fileName = fileName;
+      previewDataUrl = null;
+      const nextPending = list.slice(idx + 1).find(e => e.PhotoStatus === 'pending') || list.find(e => e.WDID !== emp.WDID && e.PhotoStatus === 'pending');
+      if (nextPending) { state.selectedWdid = nextPending.WDID; saveState(); render(); }
+      else { setSection('upload'); }
+    }
+
+    function parseCsv(text) {
+      const lines = text.split(/\r?\n/).filter(l => l.trim() !== '');
+      if (lines.length < 2) return alert('CSV must have a header row and at least 1 employee row.');
+      const split = (row) => row.split(',').map(c => c.trim().replace(/^"|"$/g, ''));
+      const headers = split(lines[0]);
+      const findIdx = (keys) => headers.findIndex(h => keys.includes(h.toLowerCase().replace(/[^a-z0-9]/g, '')));
+      const noI = findIdx(['no', 'number', 'seq', 'sequence', 'captureorder']);
+      const wdI = findIdx(['wdid', 'workdayid', 'employeeid', 'id']);
+      const nmI = findIdx(['fullname', 'employeename', 'name']);
+      if (noI < 0 || wdI < 0 || nmI < 0) return alert('Required columns missing: No., WD ID, FULL NAME');
+      const existing = new Set(state.employees.map(e => e.WDID));
+      const seenSeq = new Set();
+      let blocked = false;
+      const rows = lines.slice(1).map((line) => {
+        const cols = split(line);
+        const rawNo = cols[noI] || '';
+        const wdid = cols[wdI] || '';
+        const fullName = cols[nmI] || '';
+        const order = /^\d+$/.test(rawNo) ? parseInt(rawNo, 10) : NaN;
+        let issue = '';
+        if (!Number.isInteger(order) || order < 1) { issue = 'Invalid No.'; blocked = true; }
+        else if (seenSeq.has(order)) { issue = 'Duplicate No.'; blocked = true; }
+        else if (!wdid || !fullName) { issue = 'Missing WD ID / Name'; blocked = true; }
+        else if (existing.has(wdid)) { issue = 'Existing (preserved)'; }
+        seenSeq.add(order);
+        return { order, rawNo, wdid, fullName, issue, valid: !issue };
+      });
+      importPreview = { rows, blocked };
+      render();
+    }
+
+    function confirmImport() {
+      if (!importPreview || importPreview.blocked) return;
+      const existing = new Set(state.employees.map(e => e.WDID));
+      importPreview.rows.filter(r => r.valid && !existing.has(r.wdid)).forEach(r => {
+        state.employees.push({
+          CaptureOrder: r.order,
+          WDID: r.wdid,
+          FullName: r.fullName,
+          PlantID: importPlant,
+          PhotoStatus: 'pending'
+        });
+      });
+      importPreview = null;
+      saveState();
+      render();
+    }
+
+    function downloadPhoto(wdid) {
+      const emp = state.employees.find(e => e.WDID === wdid);
+      const photo = state.photos[wdid];
+      if (!emp || !photo) return;
+      const a = document.createElement('a');
+      a.href = photo.dataUrl;
+      a.download = formatFilename(emp.FullName, emp.WDID);
+      a.click();
+    }
+
+    async function lockAdmin() {
+      const pin = document.getElementById('admin-pin-input')?.value || '';
+      if (pin.trim().length < 4) return alert('Enter an Admin passcode (at least 4 characters).');
+      state.settings.adminPasscodeHash = await hashPin(pin);
+      state.settings.isLocked = true;
+      saveState();
+      render();
+    }
+
+    async function unlockAdmin() {
+      const pin = document.getElementById('unlock-pin-input')?.value || '';
+      const h = await hashPin(pin);
+      if (h !== state.settings.adminPasscodeHash) return alert('Incorrect Admin passcode.');
+      state.settings.isLocked = false;
+      saveState();
+      render();
+    }
+
+    function saveSettingsForm(e) {
+      e.preventDefault();
+      if (state.settings.isLocked) return;
+      state.settings.defaultPlant = document.getElementById('set-plant').value === 'JTV' ? 'JTV' : 'JVN';
+      plantFilter = state.settings.defaultPlant;
+      state.settings.driveFolderName = document.getElementById('set-drive-folder').value;
+      saveState();
+      alert('Settings saved.');
+      render();
+    }
+
+    function render() {
+      const header = document.getElementById('app-header');
+      const main = document.getElementById('app-main');
+      const nav = document.getElementById('bottom-nav');
+      const isCam = state.section === 'capture';
+      header.classList.toggle('hidden', isCam);
+      nav.classList.toggle('hidden', isCam);
+
+      const list = orderedEmployees();
+      if (state.section === 'browse') {
+        const done = list.filter(e => e.PhotoStatus !== 'pending').length;
+        const pct = list.length ? Math.round((done / list.length) * 100) : 0;
+        const filtered = list.filter(e => {
+          const mp = e.PlantID === plantFilter;
+          const mq = !searchQuery || e.WDID.toLowerCase().includes(searchQuery) || e.FullName.toLowerCase().includes(searchQuery);
+          return mp && mq;
+        });
+
+        main.innerHTML = `
+          <div class="grid-2" style="margin-bottom:20px">
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+                <div>
+                  <h2 style="margin:0;font-size:22px">Employee Roster</h2>
+                  <p class="mono" style="margin:4px 0 0;font-size:13px;color:var(--muted)">${list.length} Employees · ${done} Captured</p>
+                </div>
+                <strong class="mono">${pct}%</strong>
+              </div>
+              <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+            </div>
+            <label class="card hero-lavender" style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+              <div>
+                <div style="font-size:12px;font-weight:700">CSV Import (No., WD ID, FULL NAME)</div>
+                <div style="font-size:18px;font-weight:800;margin-top:4px">Import Employee CSV</div>
+              </div>
+              <input type="file" accept=".csv" style="display:none" onchange="if(this.files[0]) this.files[0].text().then(parseCsv)" />
+              <span class="btn btn-white btn-pill-sm">Select CSV</span>
+            </label>
+          </div>
+          ${importPreview ? `
+            <div class="card card-white" style="margin-bottom:18px">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+                <strong>Import Preview (${importPreview.rows.filter(r=>r.valid).length} valid / ${importPreview.rows.length} total)</strong>
+                <div style="display:flex;gap:8px">
+                  <select onchange="importPlant=this.value" style="width:auto;min-height:34px">
+                    <option value="JVN" ${importPlant==='JVN'?'selected':''}>JVN</option>
+                    <option value="JTV" ${importPlant==='JTV'?'selected':''}>JTV</option>
+                  </select>
+                  <button class="btn btn-lavender btn-pill-sm" ${importPreview.blocked?'disabled':''} onclick="confirmImport()">Confirm</button>
+                  <button class="btn btn-white btn-pill-sm" onclick="importPreview=null;render()">Cancel</button>
+                </div>
+              </div>
+              <table><thead><tr><th>No.</th><th>WD ID</th><th>FULL NAME</th></tr></thead>
+              <tbody>${importPreview.rows.map(r => `<tr><td class="mono">${r.rawNo}</td><td class="mono">${r.wdid}</td><td>${r.fullName} ${r.issue ? '<small style="color:var(--pink-ink)">('+r.issue+')</small>':''}</td></tr>`).join('')}</tbody></table>
+            </div>
+          ` : ''}
+          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px">
+            <input type="search" placeholder="Search No., WD ID, or FULL NAME..." value="${searchQuery}" oninput="searchQuery=this.value.toLowerCase();render()" style="max-width:320px" />
+            <div style="display:flex;gap:6px">
+              ${['JVN','JTV'].map(p => `<button class="btn btn-pill-sm ${plantFilter===p?'btn-dark':'btn-white'}" onclick="plantFilter='${p}';render()">${p}</button>`).join('')}
+            </div>
+          </div>
+          <div class="grid-cards">
+            ${filtered.map(emp => {
+              const ph = state.photos[emp.WDID];
+              const bg = emp.PlantID === 'JVN' ? 'var(--cyan-pastel)' : 'var(--lavender-pastel)';
+              const fg = emp.PlantID === 'JVN' ? 'var(--cyan-ink)' : 'var(--lavender-ink)';
+              return `
+                <button class="emp-card" onclick="openCapture('${emp.WDID}')">
+                  <div style="display:flex;align-items:center;gap:12px;min-width:0">
+                    ${ph ? `<img class="thumb" src="${ph.dataUrl}" alt="${emp.FullName}" />` : `<div class="emp-badge" style="background:${bg};color:${fg}"><span style="font-size:10px">No.</span><span class="mono">${emp.CaptureOrder}</span></div>`}
+                    <div style="min-width:0">
+                      <div class="mono" style="font-size:12px;font-weight:700">#${emp.CaptureOrder} · ${emp.WDID} · <span style="color:${fg}">${emp.PlantID}</span>${emp.onboardingDate ? ' · ' + emp.onboardingDate : ''}</div>
+                      <div style="font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${emp.FullName}</div>
+                      <div style="font-size:12px;color:var(--muted)">${emp.PhotoStatus}</div>
+                    </div>
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (state.section === 'capture') {
+        const idx = Math.max(0, list.findIndex(e => e.WDID === state.selectedWdid));
+        const emp = list[idx];
+        if (!emp) {
+          main.innerHTML = '<div class="card card-yellow"><p>No employees loaded.</p><button class="btn btn-dark" onclick="setSection(\'browse\')">Back to Home</button></div>';
+        } else {
+          const prevWdid = idx > 0 ? list[idx - 1].WDID : null;
+          const nextWdid = idx < list.length - 1 ? list[idx + 1].WDID : null;
+          main.innerHTML = `
+            <div style="max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:14px">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <button class="btn btn-white" onclick="setSection('browse')">← Home</button>
+                <span class="mono" style="font-size:12px;font-weight:700">${idx+1} / ${list.length}</span>
+              </div>
+              <div class="card ${emp.PlantID==='JVN'?'card-cyan':'card-lavender'}" style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px">
+                <button class="btn btn-white btn-pill-sm" ${!prevWdid?'disabled':''} onclick="openCapture('${prevWdid}')">Prev</button>
+                <div style="text-align:center">
+                  <div class="mono" style="font-size:12px;font-weight:700">No. ${emp.CaptureOrder} · ${emp.WDID} · ${emp.PlantID}${emp.onboardingDate ? ' · ' + emp.onboardingDate : ''}</div>
+                  <div style="font-size:17px;font-weight:800">${emp.FullName}</div>
+                </div>
+                <button class="btn btn-white btn-pill-sm" ${!nextWdid?'disabled':''} onclick="openCapture('${nextWdid}')">Next</button>
+              </div>
+              <div class="camera-box">
+                ${previewDataUrl ? `<img src="${previewDataUrl}" alt="${emp.FullName}" />` : `<video id="cam-video" playsinline muted></video><div class="guide-ring"></div>`}
+              </div>
+              <div class="card" style="background:var(--nav-bg);display:flex;justify-content:space-between;align-items:center;gap:12px">
+                ${!previewDataUrl ? `
+                  <button class="btn" style="background:var(--nav-btn);color:#fff" onclick="facingMode = facingMode==='user'?'environment':'user'; startCamera()">Switch</button>
+                  <button class="btn btn-lavender" onclick="snapPhoto(orderedEmployees()[${idx}])">Capture Photo</button>
+                  <span style="width:72px"></span>
+                ` : `
+                  <button class="btn" style="background:var(--nav-btn);color:#fff;flex:1" onclick="previewDataUrl=null;render()">Retake</button>
+                  <button class="btn btn-lavender" style="flex:1" onclick="confirmPhoto('${emp.WDID}')">Confirm</button>
+                `}
+              </div>
+            </div>
+          `;
+          if (!previewDataUrl) setTimeout(startCamera, 0);
+        }
+      } else if (state.section === 'upload') {
+        const ready = list.filter(e => state.photos[e.WDID]);
+        main.innerHTML = `
+          <div class="card card-lavender" style="margin-bottom:18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+            <div>
+              <h2 style="margin:0">Export Queue</h2>
+              <p class="mono" style="margin:4px 0 0;font-size:12px;color:var(--muted)">Filename format: WD ID_FULL NAME.jpg · Drive Folder: ${state.settings.driveFolderName || 'Onboard Capture'}</p>
+            </div>
+            <button class="btn btn-dark" onclick="readyExportAll()">Bulk Export (${ready.length})</button>
+          </div>
+          <div class="grid-cards">
+            ${ready.map(emp => `
+              <div class="card card-white" style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+                <div style="display:flex;align-items:center;gap:10px;min-width:0">
+                  <img class="thumb" src="${state.photos[emp.WDID].dataUrl}" />
+                  <div style="min-width:0">
+                    <div class="mono" style="font-size:12px;font-weight:700">${emp.WDID} · ${emp.PlantID}</div>
+                    <div style="font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${emp.FullName}</div>
+                    <div class="mono" style="font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${formatFilename(emp.FullName, emp.WDID)}</div>
+                  </div>
+                </div>
+                <button class="btn btn-lavender btn-pill-sm" onclick="downloadPhoto('${emp.WDID}')">Export</button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else {
+        const locked = Boolean(state.settings.isLocked);
+        main.innerHTML = `
+          <div style="max-width:720px;display:flex;flex-direction:column;gap:16px">
+            <div class="card ${locked?'card-yellow':'card-lavender'}" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
+              <div>
+                <h2 style="margin:0;font-size:18px">${locked ? 'Settings Locked by Admin' : 'Settings Unlocked'}</h2>
+                <p style="margin:4px 0 0;font-size:12px;color:var(--muted)">${locked ? 'View only for standard users. Enter Admin passcode to edit.' : 'Set an Admin passcode to lock configuration.'}</p>
+              </div>
+              ${locked ? `
+                <div style="display:flex;gap:8px;align-items:center">
+                  <input id="unlock-pin-input" type="password" placeholder="Admin passcode" style="width:160px" />
+                  <button class="btn btn-dark" onclick="unlockAdmin()">Unlock</button>
+                </div>
+              ` : `
+                <div style="display:flex;gap:8px;align-items:center">
+                  <input id="admin-pin-input" type="password" placeholder="Set Admin passcode" style="width:160px" />
+                  <button class="btn btn-dark" onclick="lockAdmin()">Lock</button>
+                </div>
+              `}
+            </div>
+            <form class="card" onsubmit="saveSettingsForm(event)" style="display:flex;flex-direction:column;gap:12px">
+              <label>Active Plant (JVN / JTV)
+                <select id="set-plant" ${locked?'disabled':''}>
+                  <option value="JVN" ${state.settings.defaultPlant!=='JTV'?'selected':''}>JVN</option>
+                  <option value="JTV" ${state.settings.defaultPlant==='JTV'?'selected':''}>JTV</option>
+                </select>
+              </label>
+              <label>Google Drive Root Folder
+                <input id="set-drive-folder" type="text" value="${state.settings.driveFolderName || 'Onboard Capture'}" ${locked?'disabled':''} />
+              </label>
+              <button class="btn btn-lavender" type="submit" ${locked?'disabled':''}>Save Preferences</button>
+            </form>
+          </div>
+        `;
+      }
+
+      nav.innerHTML = ['browse','capture','upload','settings'].map(id => `
+        <button class="nav-btn ${state.section===id?'active':'inactive'}" onclick="setSection('${id}')">${id==='browse'?'Home':id[0].toUpperCase()+id.slice(1)}</button>
+      `).join('');
+    }
+
+    function readyExportAll() {
+      orderedEmployees().filter(e => state.photos[e.WDID]).forEach((e, i) => {
+        setTimeout(() => downloadPhoto(e.WDID), i * 160);
+      });
+    }
+
+    render();
+  </script>
+</body>
+</html>
